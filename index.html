@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="app-html">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PiFit Pro - Coach Mohammed</title>
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --accent-color: #ff6b00; 
+            --text-color: #ffffff;
+            --text-muted: #aaaaaa;
+            --premium-color: #ffd700;
+            --target-green: #39ff14; /* لون عزل العضلات الأخضر الفسفوري */
+            --error-red: #ff3333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid var(--accent-color);
+        }
+
+        .lang-bar {
+            display: flex;
+            justify-content: flex-end;
+            padding: 10px 20px;
+            background-color: #1a1a1a;
+        }
+
+        .lang-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .motivation-box {
+            background: linear-gradient(135deg, #2a1b0a, #1e1e1e);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--accent-color);
+            border-right: 5px solid var(--accent-color);
+            text-align: center;
+            font-style: italic;
+            font-weight: bold;
+            color: #ff9d42;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: space-around;
+            background-color: var(--card-bg);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 5px 10px;
+        }
+
+        .tab-btn.active {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+        }
+
+        .app-section {
+            display: none;
+        }
+
+        .app-section.active {
+            display: block;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .form-group select, .form-group input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #333;
+            background-color: #2b2b2b;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        .video-container {
+            width: 100%;
+            height: 200px;
+            background-color: #000;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            border: 1px solid #333;
+            text-align: center;
+        }
+
+        .target-muscle-badge {
+            color: var(--target-green);
+            font-weight: bold;
+            font-size: 14px;
+            margin: 8px 0;
+        }
+
+        .exercise-steps {
+            background-color: #252525;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+
+        .mistake-box {
+            border-right: 4px solid var(--error-red);
+            background-color: #2a1414;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .correction-box {
+            border-right: 4px solid var(--target-green);
+            background-color: #142a15;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .recipe-step {
+            background-color: #252525;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        .macro-badge {
+            display: inline-block;
+            background-color: #333;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-right: 5px;
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lang-bar">
+        <button class="lang-btn" onclick="toggleLanguage()" id="lang-toggle-btn">English</button>
+    </div>
+
+    <header>
+        <h1 id="app-title">PiFit Pro</h1>
+        <small id="app-subtitle" style="color: var(--text-muted);">نظام تغذية وتمارين ذكي مع كوتش محمد</small>
+    </header>
+
+    <div class="container">
+        
+        <div class="motivation-box" id="motivation-text">
+            "الجد بدأ الآن! خطوة اليوم هي عضلات وصحة الغد. لا تتنازل عن هدفك!"
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" id="tab-calc-btn" onclick="switchTab('profile-calc')">التخصيص والحساب</button>
+            <button class="tab-btn" id="tab-workout-btn" onclick="switchTab('workouts')">التمارين والتشريح</button>
+            <button class="tab-btn" id="tab-kitchen-btn" onclick="switchTab('kitchen')">المطبخ الصحي</button>
+        </div>
+
+        <div id="profile-calc" class="app-section active">
+            <div class="card">
+                <h3 id="calc-card-title">الملف الصحي الذكي</h3>
+                
+                <div class="form-group">
+                    <label id="lbl-goal">الهدف الأساسي</label>
+                    <select id="user-goal" onchange="handleGoalChange()">
+                        <option value="bulk">💪 تضخيم وبناء عضلات | Muscle Building (Bulking)</option>
+                        <option value="cut">🔥 تنشيف وإبراز عضلات | Fat Burning (Cutting)</option>
+                        <option value="lose">📉 تنزيل وزن حاد | Weight Loss</option>
+                        <option value="back">🧘 استطالة وآلام الظهر | Back Pain Relief & Stretch</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-age">العمر</label>
+                    <input type="number" id="user-age" value="25" min="15" max="80">
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-weight">الوزن الحالي (كغ)</label>
+                    <input type="number" id="user-weight" value="80">
+                </div>
+
+                <button class="btn-primary" id="btn-calculate" onclick="calculateScientificPlan()">تحديث وتخطيط الجدول العلمي</button>
+            </div>
+
+            <div class="card" id="results-card" style="display:none; border-top: 3px solid var(--accent-color);">
+                <h3 id="results-title">خطة الكوتش المخصصة لك</h3>
+                <div id="scientific-output"></div>
+            </div>
+        </div>
+
+        <div id="workouts" class="app-section">
+            <div class="card">
+                <h3 id="workout-card-title">البرنامج التدريبي وعزل العضلات</h3>
+                <div class="form-group" id="env-selector-group">
+                    <label id="lbl-env">مكان التدريب</label>
+                    <select id="training-env" onchange="generateWorkoutOutput()">
+                        <option value="gym">⚙️ صالة الجيم (أجهزة كاملة)</option>
+                        <option value="home">🏠 في المنزل (وزن الجسم/حبال مقاومة)</option>
+                    </select>
+                </div>
+                <hr style="border-color: #333;">
+                <div id="workout-list-output"></div>
+            </div>
+        </div>
+
+        <div id="kitchen" class="app-section">
+            <div class="card">
+                <h3 id="kitchen-card-title">مطبخ الأطباق الصحية المحسوبة</h3>
+                <p id="kitchen-card-desc" style="font-size: 13px; color: var(--text-muted);">أطباق مرتبة ومقترحة خصيصاً لتغطية الماكروز اليومية ومطابقة لهدفك الحالي.</p>
+                <div id="recipes-output"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentLang = 'ar';
+        let currentCalculatedGoal = 'bulk';
+
+        const translations = {
+            ar: {
+                toggleBtn: "English", title: "PiFit Pro", subtitle: "نظام تغذية وتمارين ذكي مع كوتش محمد",
+                motivation: '"الجد بدأ الآن! خطوة اليوم هي عضلات وصحة الغد. لا تتنازل عن هدفك!"',
+                tabSetup: "التخصيص والحساب", tabWorkout: "التمارين والتشريح", tabKitchen: "المطبخ الصحي",
+                lblGoal: "الهدف الأساسي", lblAge: "العمر", lblWeight: "الوزن الحالي (كغ)",
+                btnCalc: "تحديث وتخطيط الجدول العلمي", calcCardTitle: "الملف الصحي الذكي",
+                resultsTitle: "خطة الكوتش المخصصة لك", workoutTitle: "البرنامج التدريبي وعزل العضلات",
+                lblEnv: "مكان التدريب", gymOpt: "⚙️ صالة الجيم (أجهزة كاملة)", homeOpt: "🏠 في المنزل (وزن الجسم/حبال مقاومة)",
+                kitchenTitle: "مطبخ الأطباق الصحية المحسوبة", kitchenDesc: "أطباق مرتبة ومقترحة خصيصاً لتغطية الماكروز اليومية ومطابقة لهدفك الحالي."
+            },
+            en: {
+                toggleBtn: "العربية", title: "PiFit Pro", subtitle: "Smart Fitness & Nutrition Ecosystem by Coach Mohammed",
+                motivation: '"The grind begins now! Today\'s effort is tomorrow\'s strength. Stay focused!"',
+                tabSetup: "Setup & Calories", tabWorkout: "Workouts & Video UI", tabKitchen: "Healthy Kitchen",
+                lblGoal: "Primary Goal", lblAge: "Age", lblWeight: "Current Weight (kg)",
+                btnCalc: "Generate Scientific Plan", calcCardTitle: "Smart Health Profile",
+                resultsTitle: "Your Tailored Coaching Strategy", workoutTitle: "Targeted Workout & Muscle Isolation",
+                lblEnv: "Training Environment", gymOpt: "⚙️ Full Gym Equipment", homeOpt: "🏠 Home Workout (Bodyweight)",
+                kitchenTitle: "Macro-Calculated Healthy Kitchen", kitchenDesc: "Meals systematically ordered and suggested to hit your exact macro thresholds."
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            const htmlTag = document.getElementById('app-html');
+            htmlTag.setAttribute('dir', currentLang === 'en' ? 'ltr' : 'rtl');
+            htmlTag.setAttribute('lang', currentLang);
+            updateUIStrings();
+            calculateScientificPlan(); 
+        }
+
+        function updateUIStrings() {
+            const t = translations[currentLang];
+            document.getElementById('lang-toggle-btn').innerText = t.toggleBtn;
+            document.getElementById('app-title').innerText = t.title;
+            document.getElementById('app-subtitle').innerText = t.subtitle;
+            document.getElementById('motivation-text').innerText = t.motivation;
+            document.getElementById('tab-calc-btn').innerText = t.tabSetup;
+            document.getElementById('tab-workout-btn').innerText = t.tabWorkout;
+            document.getElementById('tab-kitchen-btn').innerText = t.tabKitchen;
+            document.getElementById('lbl-goal').innerText = t.lblGoal;
+            document.getElementById('lbl-age').innerText = t.lblAge;
+            document.getElementById('lbl-weight').innerText = t.lblWeight;
+            document.getElementById('btn-calculate').innerText = t.btnCalc;
+            document.getElementById('calc-card-title').innerText = t.calcCardTitle;
+            document.getElementById('results-title').innerText = t.resultsTitle;
+            document.getElementById('workout-card-title').innerText = t.workoutTitle;
+            document.getElementById('lbl-env').innerText = t.lblEnv;
+            
+            const envSelect = document.getElementById('training-env');
+            envSelect.options[0].text = t.gymOpt;
+            envSelect.options[1].text = t.homeOpt;
+            document.getElementById('kitchen-card-title').innerText = t.kitchenTitle;
+            document.getElementById('kitchen-card-desc').innerText = t.kitchenDesc;
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.app-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function handleGoalChange() {
+            const goal = document.getElementById('user-goal').value;
+            document.getElementById('env-selector-group').style.display = goal === 'back' ? 'none' : 'block';
+        }
+
+        function calculateScientificPlan() {
+            const weight = parseFloat(document.getElementById('user-weight').value);
+            const age = parseInt(document.getElementById('user-age').value);
+            const goal = document.getElementById('user-goal').value;
+            currentCalculatedGoal = goal;
+
+            let ageFactor = age > 30 ? (age - 30) * 5 : 0; 
+            let baseCalories = 0, proteinFactor = 2.0;
+            let goalTextAr = "", goalTextEn = "";
+
+            if (goal === 'bulk') {
+                baseCalories = (weight * 32) + 300 - ageFactor; proteinFactor = 2.2;
+                goalTextAr = "تضخيم عضلي نظيف"; goalTextEn = "Clean Lean Bulking";
+            } else if (goal === 'cut') {
+                baseCalories = (weight * 28) - 400 - ageFactor; proteinFactor = 2.4;
+                goalTextAr = "تنشيف وإبراز عضلات"; goalTextEn = "Shredding & Definition";
+            } else if (goal === 'lose') {
+                baseCalories = (weight * 24) - 500 - ageFactor; proteinFactor = 1.8;
+                goalTextAr = "تنزيل وزن حاد وصحي"; goalTextEn = "Aggressive Weight Loss";
+            } else if (goal === 'back') {
+                baseCalories = (weight * 28) - ageFactor; proteinFactor = 1.8;
+                goalTextAr = "علاجي واستطالة لآلام الظهر"; goalTextEn = "Therapeutic Back Stretch";
+            }
+
+            const protein = Math.round(weight * proteinFactor);
+            const fats = Math.round((baseCalories * 0.22) / 9);
+            const carbs = Math.round((baseCalories - (protein * 4) - (fats * 9)) / 4);
+
+            const outputDiv = document.getElementById('scientific-output');
+            document.getElementById('results-card').style.display = 'block';
+
+            if (currentLang === 'ar') {
+                outputDiv.innerHTML = `
+                    <p>🎯 <b>الهدف المعتمد علمياً:</b> ${goalTextAr}</p>
+                    <p>🍼 <b>عامل السن المتغير:</b> تم تعديل السعرات بناءً على عمرك (${age} سنة) للحفاظ على كفاءة الأيض.</p>
+                    <hr style="border-color:#333;">
+                    <p>🔥 <b>السعرات اليومية المستهدفة:</b> ${Math.round(baseCalories)} سعرة حرارية</p>
+                    <div>
+                        <span class="macro-badge">🥩 بروتين: ${protein}غ</span>
+                        <span class="macro-badge">🌾 كاربوهيدرات: ${carbs}غ</span>
+                        <span class="macro-badge">🥑 دهون صحية: ${fats}غ</span>
+                    </div>
+                `;
+            } else {
+                outputDiv.innerHTML = `
+                    <p>🎯 <b>Scientific Target:</b> ${goalTextEn}</p>
+                    <p>🍼 <b>Age-Adaptive Metric:</b> Calories structured dynamically for your age (${age} years old).</p>
+                    <hr style="border-color:#333;">
+                    <p>🔥 <b>Daily Caloric Target:</b> ${Math.round(baseCalories)} kcal</p>
+                    <div>
+                        <span class="macro-badge">🥩 Protein: ${protein}g</span>
+                        <span class="macro-badge">🌾 Carbs: ${carbs}g</span>
+                        <span class="macro-badge">🥑 Fats: ${fats}g</span>
+                    </div>
+                `;
+            }
+
+            generateWorkoutOutput();
+            generateRecipesOutput();
+        }
+
+        function generateWorkoutOutput() {
+            const env = document.getElementById('training-env').value;
+            const output = document.getElementById('workout-list-output');
+            
+            if (currentCalculatedGoal === 'back') {
+                if (currentLang === 'ar') {
+                    output.innerHTML = `
+                        <div style="border-bottom: 1px solid #333; padding-bottom:15px; margin-bottom:15px;">
+                            <h4>🧘 تمرين القطة والجمل (Cat-Cow Stretch)</h4>
+                            <div class="target-muscle-badge">🟢 العضلة المستهدفة: عضلات الظهر السفلي والعمود الفقري</div>
+                            <div class="video-container">
+                                <div>📹 [تشغيل فيديو توضيحي عالي الدقة يوضح الحركة العلاجية للفقرات]</div>
+                            </div>
+                            <div class="exercise-steps">
+                                <b>خطوات الأداء لعزل الفقرات:</b><br>
+                                1. خذ وضعية السجود على أطرافك الأربعة بشكل مستقيم.<br>
+                                2. اخفض بطنك للأسفل وارفع رأسك للأعلى ببطء مع شهيق عميق.<br>
+                                3. ارفع ظهرك للأعلى كالقوس واجعل ذقنك يلامس صدرك مع زفير كامل.
+                            </div>
+                            <div class="mistake-box">❌ <b>الخطأ الشائع:</b> أداء الحركة بسرعة كبيرة أو كتم النفس.</div>
+                            <div class="correction-box">✔️ <b>تصحيح الكوتش محمد:</b> تحرك بنعومة فائقة, وخذ 4 ثوانٍ في كل اتجاه لتخفيف الضغط تماماً.</div>
+                        </div>
+                    `;
+                } else {
+                    output.innerHTML = `
+                        <div style="border-bottom: 1px solid #333; padding-bottom:15px; margin-bottom:15px;">
+                            <h4>🧘 Cat-Cow Dynamic Stretch</h4>
+                            <div class="target-muscle-badge">🟢 Target Muscle: Lower Back Muscles & Spine Decompression</div>
+                            <div class="video-container">
+                                <div>📹 [HD Video Link: Demonstrating Spinal Flexion & Extension]</div>
+                            </div>
+                            <div class="exercise-steps">
+                                <b>Step-by-Step Isolation Guide:</b><br>
+                                1. Start on your hands and knees in a tabletop position.<br>
+                                2. Inhale, drop your belly towards the floor, and lift your chest.<br>
+                                3. Exhale, round your back toward the ceiling fluidly.
+                            </div>
+                            <div class="mistake-box">❌ <b>Common Mistake:</b> Moving too fast or holding your breath.</div>
+                            <div class="correction-box">✔️ <b>Coach Mohammed Fix:</b> Move slowly. Spend 4 full seconds on each transition to maximize results.</div>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            if (env === 'gym') {
+                if (currentLang === 'ar') {
+                    output.innerHTML = `
+                        <div style="border-bottom: 1px solid #333; padding-bottom:15px; margin-bottom:15px;">
+                            <h4>🏋️‍♂️ تمرين بنش برس بالبار (Barbell Bench Press)</h4>
+                            <div class="target-muscle-badge">🟢 العضلة المستهدفة: عضلات الصدر الكبرى (Pectoralis Major)</div>
+                            <div class="video-container">
+                                <div>📹 [فيديو توضيحي: مسار الحركة العمودي والزاوية الآمنة للأكتاف]</div>
+                            </div>
+                            <div class="exercise-steps">
+                                <b>خطوات العزل والأداء الصحيح:</b><br>
+                                1. استلقِ على البنش وثبّت قدميك بالأرض مع تقويس خفيف لأسفل الظهر.<br>
+                                2. انزل بالبار ببطء وتحكم حتى يلامس منتصف الصدر.<br>
+                                3. ادفع البار لأعلى بقوة واعتصر عضلات الصدر في النهاية.
+                            </div>
+                            <div class="mistake-box">❌ <b>الخطأ الشائع:</b> رفع الحوض عن البنش أو ارتطام البار بالصدر بقوة.</div>
+                            <div class="correction-box">✔️ <b>تصحيح الكوتش محمد:</b> ثبت لوحي الكتف للخلف وللأسفل طوال الحركة لعزل الصدر بالكامل وحماية كتفك.</div>
+                        </div>
+                    `;
+                } else {
+                    output.innerHTML = `
+                        <div style="border-bottom: 1px solid #333; padding-bottom:15px; margin-bottom:15px;">
+                            <h4>🏋️‍♂️ Barbell Bench Press</h4>
+                            <div class="target-muscle-badge">🟢 Target Muscle: Pectoralis Major (Chest)</div>
+                            <div class="video-container">
+                                <div>📹 [HD Video: Side-view tracing perfect vertical bar path]</div>
+                            </div>
+                            <div class="exercise-steps">
+                                <b>Mechanical Isolation Steps:</b><br>
+                                1. Lie flat on the bench, feet driven hard into the floor.<br>
+                                2. Lower the bar under strict control to mid-chest.<br>
+                                3. Drive the bar up aggressively, squeezing the chest fibers.
+                            </div>
+                            <div class="mistake-box">❌ <b>Common Mistake:</b> Lifting hips off the bench or bouncing the bar off the chest.</div>
+                            <div class="correction-box">✔️ <b>Coach Mohammed Fix:</b> Keep your shoulder blades retracted and depressed to shift all load to the chest.</div>
+                        </div>
+                    `;
+                }
+            } else {
+                if (currentLang === 'ar') {
+                    output.innerHTML = `
+                        <div style="border-bottom: 1px solid #333; padding-bottom:15px; margin-bottom:15px;">
+                            <h4>🏠 تمرين الضغط المنزلي المحكّم (Tempo Push-Ups)</h4>
+                            <div class="target-muscle-badge">🟢 العضلة المستهدفة: الصدر، الكتف الأمامي، والترايسبس</div>
+                            <div class="video-container">
+                                <div>📹 [فيديو توضيحي: يوضح استقامة الجذع والنزول الكامل بوزن الجسم]</div>
+                            </div>
+                            <div class="exercise-steps">
+                                <b>خطوات العزل بوزن الجسم:</b><br>
+                                1. حافظ على استقامة جسمك كلوح خشبي واحد من الرأس للكعبين.<br>
+                                2. انزل ببطء شديد في 3 ثوانٍ كاملة حتى يقترب صدرك من الأرض.<br>
+                                3. ادفع للأعلى بقوة وسرعة مع تفعيل التراي والظهر.
+                            </div>
+                            <div class="mistake-box">❌ <b>الخطأ الشائع:</b> ارتخاء أسفل الظهر أو فتح الكوعين للخارج بزاوية 90 درجة.</div>
+                            <div class="correction-box">✔️ <b>تصحيح الكوتش محمد:</b> شد عضلات البطن والمؤخرة، واجعل كوعيك بزاوية 45 درجة لقوة وعزل ممتاز وآمن.</div>
+                        </div>
+                    `;
+                } else {
+                    output.innerHTML = `
+                        <div style="border-bottom: 1px solid #333; padding-bottom:15px; margin-bottom:15px;">
+                            <h4>🏠 Controlled Tempo Push-Ups</h4>
+                            <div class="target-muscle-badge">🟢 Target Muscle: Chest, Anterior Deltoid & Triceps</div>
+                            <div class="video-container">
+                                <div>📹 [Video Guide: Showing strict core alignment and full range of motion]</div>
+                            </div>
+                            <div class="exercise-steps">
+                                <b>Bodyweight Isolation Guide:</b><br>
+                                1. Create a rigid straight line from head to heels.<br>
+                                2. Lower yourself over a strict 3-second eccentric phase.<br>
+                                3. Push up explosively, flexing the pectorals at the top.
+                            </div>
+                            <div class="mistake-box">❌ <b>Common Mistake:</b> Sagging your lower back or flaring elbows out at 90 degrees.</div>
+                            <div class="correction-box">✔️ <b>Coach Mohammed Fix:</b> Brace your core tightly and keep your elbows tucked at a 45-degree angle.</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function generateRecipesOutput() {
+            const div = document.getElementById('recipes-output');
+            if (currentCalculatedGoal === 'bulk') {
+                div.innerHTML = currentLang === 'ar' ? `
+                    <div class="recipe-step">
+                        <h4>🍗 طبق كبسة الدجاج الصحية لزيادة الوزن والكتلة</h4>
+                        <span class="macro-badge">السعرات: 650</span> <span class="macro-badge">بروتين: 45غ</span> <span class="macro-badge">كارب: 75غ</span>
+                        <p><b>المكونات:</b> 150غ صدر دجاج، 100غ أرز بسمتي، ملعقة زيت زيتون، بهارات كبسة دايت.</p>
+                        <p><b>طريقة العمل:</b> يُشوح الدجاج مع نقطة الزيت والبهارات، ثم يضاف الماء والأرز ويُترك على نار هادئة حتى ينضج.</p>
+                    </div>` : `
+                    <div class="recipe-step">
+                        <h4>🍗 Clean High-Calorie Chicken Kabsa (Bulking Elite)</h4>
+                        <span class="macro-badge">Calories: 650</span> <span class="macro-badge">Protein: 45g</span> <span class="macro-badge">Carbs: 75g</span>
+                        <p><b>Ingredients:</b> 150g Chicken breast, 100g Basmati raw rice, 1 tsp olive oil, spices.</p>
+                        <p><b>Preparation:</b> Sear chicken with olive oil, add water and rice, simmer until cooked.</p>
+                    </div>`;
+            } else {
+                div.innerHTML = currentLang === 'ar' ? `
+                    <div class="recipe-step">
+                        <h4>🐟 طبق سلطة التونة بالليمون الحارق للدهون</h4>
+                        <span class="macro-badge">السعرات: 380</span> <span class="macro-badge">بروتين: 40غ</span> <span class="macro-badge">كارب: 15غ</span>
+                        <p><b>المكونات:</b> علبة تونة مصفاة من الزيت، خس، خيار، فلفل حلو، ليمون، ملعقة زيت زيتون بكر.</p>
+                        <p><b>طريقة العمل:</b> تُقطع الخضراوات وتُخلط في وعاء، تُضاف التونة وعصير الليمون وزيت الزيتون للحفاظ على الدهون الصحية.</p>
+                    </div>` : `
+                    <div class="recipe-step">
+                        <h4>🐟 Shredding Lemon Tuna Power Salad (Fat Shred)</h4>
+                        <span class="macro-badge">Calories: 380</span> <span class="macro-badge">Protein: 40g</span> <span class="macro-badge">Carbs: 15g</span>
+                        <p><b>Ingredients:</b> 1 Can of tuna (drained), lettuce, cucumber, bell pepper, lemon, 1 tsp olive oil.</p>
+                        <p><b>Preparation:</b> Toss fresh greens, flake well-drained tuna over top, squeeze fresh lemon juice and olive oil.</p>
+                    </div>`;
+            }
+        }
+
+        updateUIStrings();
+        calculateScientificPlan();
+        
+        try { Pi.init({ version: "2.0", sandbox: true }); } catch(e) {}
+    </script>
+</body>
+</html>
